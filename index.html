@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><circle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23141216%22/><circle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%23e04138%22/></svg>" />
+  <title>《燈火未眠・點燈卡牌版》</title>
+  <link rel="stylesheet" href="css/style.css?v=1" />
+</head>
+<body>
+  <!-- 直向提示橫幅（可點擊關閉，依然支援操作，但推薦橫向體驗） -->
+  <div id="portrait-banner" class="portrait-banner hidden">
+    <span>📱 建議將手機橫放，享受《燈火未眠・點燈卡牌版》滿版桌面體驗</span>
+    <button id="btn-dismiss-portrait" class="btn-mini">先這樣玩</button>
+  </div>
+
+  <!-- 標題畫面 -->
+  <section id="title-screen" class="screen title-screen">
+    <div class="title-bg"></div>
+    <div class="title-vignette"></div>
+    <div class="title-content">
+      <div class="title-emblem">
+        <div class="lamp-flame"></div>
+        <div class="title-ring-deco"></div>
+      </div>
+      <div class="title-text-col">
+        <p class="title-eyebrow">SENTINEL &amp; GUIDE・CARD CHRONICLE</p>
+        <h1 class="title-main">燈火未眠<span>・點燈卡牌版</span></h1>
+        <p class="title-sub">四十九日點燈倒數 × 七日命運消卡 × 十七種專屬色覺醒</p>
+        <div class="title-actions">
+          <button id="btn-new-game" class="btn-crimson">點亮第一盞燈</button>
+          <button id="btn-continue" class="btn-outline hidden">繼續上次進度</button>
+          <button id="btn-title-gallery" class="btn-ghost">CG 畫廊</button>
+          <button id="btn-title-help" class="btn-ghost">玩法說明</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 主遊戲橫向桌面 -->
+  <section id="game-screen" class="screen game-screen hidden">
+    <!-- 頂部精簡 HUD -->
+    <header class="top-hud">
+      <div class="hud-left">
+        <span id="hud-day" class="hud-pill hud-day">第 1 / 49 日</span>
+        <button id="hud-fate-btn" class="hud-pill hud-fate" title="檢視當前命運牌">
+          <span id="hud-fate-name">【守夜】</span>
+          <span id="hud-fate-left" class="fate-days">剩 7 日</span>
+        </button>
+        <span id="hud-blackout" class="hud-pill hud-blackout hidden">🌑 停電之夜</span>
+      </div>
+      <div class="hud-center">
+        <div class="hud-meter" id="hud-load-wrap" title="精神負荷（達 65 觸發強行介入，達 100 過載）">
+          <span class="meter-lbl">負荷</span>
+          <div class="meter-bar"><div id="hud-load-fill" class="meter-fill"></div></div>
+          <span id="hud-load-val" class="meter-val">22</span>
+        </div>
+        <span class="hud-stat" title="日常守護值">🏮<b id="hud-guard">20</b></span>
+        <span class="hud-stat" title="補給物資">📦<b id="hud-supplies">6</b></span>
+        <span class="hud-stat hud-colors" id="hud-colors-pill" title="十七色覺醒進度">🎨<b id="hud-colors">0/17</b></span>
+      </div>
+      <div class="hud-right">
+        <button id="btn-longtable" class="hud-btn">長桌互動</button>
+        <button id="btn-gallery" class="hud-btn">畫廊</button>
+        <button id="btn-save" class="hud-btn">存檔</button>
+        <button id="btn-audio" class="hud-btn" title="音效／音樂">🔊</button>
+        <button id="btn-end-day" class="hud-btn hud-btn-end">結束今日 ▸</button>
+      </div>
+    </header>
+
+    <!-- 中央王城互動地圖 -->
+    <main id="map-stage" class="map-stage">
+      <img src="assets/cards/map_city.webp" alt="王城夜間地圖" class="map-bg-img" />
+      <div id="load-vignette" class="load-vignette"></div>
+      <div id="blackout-overlay" class="blackout-overlay"></div>
+
+      <!-- 左上懸浮：當前七日命運牌縮圖 -->
+      <div id="fate-float" class="fate-float" title="點擊查看命運牌詳情">
+        <img id="fate-float-img" src="assets/cards/card_vigil.webp" alt="命運牌" />
+        <div class="fate-float-info">
+          <div id="fate-float-title" class="ff-title">【守夜】</div>
+          <div id="fate-float-count" class="ff-sub">剩 7 日・已破 0/7</div>
+        </div>
+      </div>
+
+      <!-- 右上懸浮：簡短狀態日誌（可收合） -->
+      <div id="mini-toast" class="mini-toast hidden"></div>
+
+      <!-- 七大區域地標與事件圖釘容器 -->
+      <div id="map-pins" class="map-pins"></div>
+    </main>
+
+    <!-- 底部橫向滑動手牌托盤 -->
+    <footer class="hand-tray">
+      <div class="hand-filters">
+        <button class="filter-pill active" data-filter="all">全部</button>
+        <button class="filter-pill" data-filter="guide">嚮導</button>
+        <button class="filter-pill" data-filter="sentinel">哨兵</button>
+        <button class="filter-pill" data-filter="item">道具</button>
+        <button class="filter-pill" data-filter="secret">秘密<span id="secret-badge" class="badge-dot hidden"></span></button>
+      </div>
+      <div id="hand-cards" class="hand-cards"></div>
+    </footer>
+  </section>
+
+  <!-- ==================== 彈窗 1：事件放卡與擲骰檢定 ==================== -->
+  <div id="event-modal" class="modal hidden">
+    <div class="modal-card event-modal-card">
+      <button class="modal-close" data-close="event-modal">✕</button>
+      <div class="event-cols">
+        <!-- 左欄：事件詳情與卡槽 -->
+        <div class="event-left">
+          <div class="ev-header">
+            <span id="ev-tag" class="ev-tag">守夜</span>
+            <h2 id="ev-title">海堤高牆・黑霧巡夜</h2>
+          </div>
+          <p id="ev-desc" class="ev-desc"></p>
+          <div id="ev-rules-hint" class="ev-rules-hint"></div>
+          <div id="ev-slots" class="ev-slots"></div>
+          <div class="ev-picker-wrap">
+            <div id="ev-picker-title" class="ev-picker-title">點選上方槽位，再點選下方卡牌放入：</div>
+            <div id="ev-picker-cards" class="ev-picker-cards"></div>
+          </div>
+        </div>
+        <!-- 右欄：骰池、燃燈加注博弈與執行 -->
+        <div class="event-right">
+          <div class="dice-box">
+            <div class="dice-meta">
+              <span>檢定屬性：<b id="ev-stat-name">戰鬥</b></span>
+              <span>目標成功：<b id="ev-diff">3</b> 顆（4-6點）</span>
+            </div>
+            <div class="dice-pool-row">
+              <span>當前骰池：<b id="ev-dice-count">2</b> 顆 d6</span>
+            </div>
+            <div id="dice-tray" class="dice-tray">
+              <span class="dice-placeholder">指派卡牌後點擊開始檢定</span>
+            </div>
+            <div id="dice-result-msg" class="dice-result-msg"></div>
+            <div class="dice-actions">
+              <button id="btn-roll-dice" class="btn-crimson">開始檢定 🎲</button>
+              <button id="btn-lamp-burn" class="btn-burn hidden">🔥 燃燒負荷加骰 (+2骰 / 負荷+12)</button>
+              <button id="btn-commit-event" class="btn-gold hidden">推進劇情 ▸</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2：手腕火焰共鳴疏導小遊戲 ==================== -->
+  <div id="purify-modal" class="modal hidden">
+    <div class="modal-card purify-modal-card">
+      <div class="purify-cols">
+        <div class="purify-left">
+          <img id="purify-sprite" src="" alt="嚮導立繪" class="purify-sprite" />
+          <div id="purify-whisper" class="purify-whisper"></div>
+        </div>
+        <div class="purify-right">
+          <div class="purify-header">
+            <span class="ev-tag">手腕火焰共鳴</span>
+            <h3 id="purify-title">與嚮導同步呼吸</h3>
+          </div>
+          <p class="purify-hint">當脈動紅環收縮至金色圓圈時，點擊中央「共鳴」按鈕（共 3 次）！</p>
+          <div class="ring-stage" id="ring-stage">
+            <div class="ring-target"></div>
+            <div id="ring-pulse" class="ring-pulse"></div>
+            <button id="btn-sync-tap" class="ring-core-btn">🔥 共鳴</button>
+          </div>
+          <div class="purify-status">
+            <span id="purify-progress">進度：0 / 3</span>
+            <span id="purify-score">額外降負荷：-0</span>
+          </div>
+          <div class="purify-footer">
+            <button id="btn-auto-purify" class="btn-ghost">自動共鳴（快速）</button>
+            <button id="btn-finish-purify" class="btn-crimson hidden">完成疏導 ▸</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 3：視覺小說劇情與雙人立繪／脈搏試探 ==================== -->
+  <div id="story-modal" class="modal hidden">
+    <div class="story-stage">
+      <img id="story-cg" class="story-cg hidden" src="" alt="CG" />
+      <div class="story-backdrop"></div>
+      <div id="story-banner" class="story-banner hidden"></div>
+      <div class="story-sprites">
+        <img id="story-sp-left" class="story-sp hidden" src="" alt="男角立繪" />
+        <img id="story-sp-right" class="story-sp hidden" src="" alt="第二男角立繪" />
+      </div>
+      <div class="story-box">
+        <div id="story-speaker" class="story-speaker">旁白</div>
+        <div id="story-text" class="story-text"></div>
+        <div id="story-choices" class="story-choices hidden"></div>
+        <div class="story-controls">
+          <span id="story-reward-bar" class="story-reward-bar"></span>
+          <button id="btn-story-next" class="btn-crimson">繼續 ▸</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 4：燈屋長桌互動、送禮與十七色覺醒環 ==================== -->
+  <div id="table-modal" class="modal hidden">
+    <div class="modal-card table-modal-card">
+      <button class="modal-close" data-close="table-modal">✕</button>
+      <div class="table-cols">
+        <div class="table-left">
+          <div class="ring-panel">
+            <svg id="color-ring-svg" viewBox="0 0 120 120" class="color-ring-svg"></svg>
+            <div class="ring-label">
+              <b id="ring-count-lbl">0 / 17</b>
+              <span>十七色覺醒</span>
+            </div>
+          </div>
+          <div id="table-roster" class="table-roster"></div>
+        </div>
+        <div class="table-right">
+          <div class="lead-stage">
+            <img id="table-sprite" class="table-sprite" src="" alt="男角" />
+            <div class="lead-info-box">
+              <div class="lead-head">
+                <h3 id="table-lead-name">洛恩</h3>
+                <span id="table-lead-role" class="role-badge">嚮導</span>
+                <span id="table-lead-color" class="color-badge">尚未點亮</span>
+              </div>
+              <p id="table-lead-bio" class="lead-bio"></p>
+              <div id="table-lead-stats" class="lead-stats"></div>
+              <div id="table-chat-bubble" class="chat-bubble">點選下方話題與他互動，觀察他的五種表情變化。</div>
+              <div id="table-chat-btns" class="chat-btns"></div>
+              <div class="gift-bar">
+                <span class="gift-lbl">贈送禮物：</span>
+                <div id="table-gift-btns" class="gift-btns"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 5：CG 畫廊 ==================== -->
+  <div id="gallery-modal" class="modal hidden">
+    <div class="modal-card gallery-modal-card">
+      <button class="modal-close" data-close="gallery-modal">✕</button>
+      <div class="gal-top">
+        <h2>CG 畫廊 <small id="gal-count">(0 / 30)</small></h2>
+        <div class="gal-filters">
+          <button class="gal-tab active" data-cat="all">全部</button>
+          <button class="gal-tab" data-cat="kiss">專屬接吻</button>
+          <button class="gal-tab" data-cat="tattoo">手腕刺青</button>
+          <button class="gal-tab" data-cat="main">主線與結局</button>
+          <label class="gal-unlock-toggle">
+            <input type="checkbox" id="gal-preview-all" /> 鑑賞模式
+          </label>
+        </div>
+      </div>
+      <div id="gal-grid" class="gal-grid"></div>
+    </div>
+  </div>
+
+  <!-- CG 全螢幕燈箱 -->
+  <div id="lightbox-modal" class="modal hidden">
+    <div class="lightbox-wrap">
+      <button class="modal-close" data-close="lightbox-modal">✕</button>
+      <img id="lightbox-img" src="" alt="CG預覽" />
+      <div id="lightbox-cap" class="lightbox-cap"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 6：存檔／讀檔 ==================== -->
+  <div id="save-modal" class="modal hidden">
+    <div class="modal-card small-modal-card">
+      <button class="modal-close" data-close="save-modal">✕</button>
+      <h2>存檔與讀取</h2>
+      <p class="small-hint">遊戲會自動存檔，亦可手動保存至 3 個專屬欄位。</p>
+      <div id="save-slots" class="save-slots"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 7：命運牌詳情／玩法說明 ==================== -->
+  <div id="info-modal" class="modal hidden">
+    <div class="modal-card small-modal-card">
+      <button class="modal-close" data-close="info-modal">✕</button>
+      <h2 id="info-title">說明</h2>
+      <div id="info-body" class="info-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 8：多重結局 ==================== -->
+  <div id="ending-modal" class="modal hidden">
+    <div class="modal-card ending-modal-card">
+      <img id="end-cg" class="end-cg" src="" alt="結局CG" />
+      <div class="end-right">
+        <span id="end-badge" class="ev-tag">終局</span>
+        <h2 id="end-title">結局標題</h2>
+        <div id="end-body" class="end-body"></div>
+        <div id="end-selector" class="end-selector hidden"></div>
+        <div class="end-actions">
+          <button id="btn-end-restart" class="btn-crimson">重新點燈</button>
+          <button id="btn-end-gallery" class="btn-outline">開啟 CG 畫廊</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data_leads.js?v=1"></script>
+  <script src="js/data_content.js?v=1"></script>
+  <script src="js/audio.js?v=1"></script>
+  <script src="js/engine.js?v=1"></script>
+  <script src="js/ui.js?v=1"></script>
+</body>
+</html>
